@@ -18,6 +18,9 @@ header h1{font-size:1.5rem;margin:0;color:var(--accent);flex:1 1 320px}
 button{font-family:inherit;font-size:.95rem;padding:6px 14px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;border-radius:4px}
 button:hover{background:var(--accent);color:#fff}
 button.plein{background:var(--accent);color:#fff}
+button.mini{font-size:.78rem;padding:2px 8px;margin:2px 2px 2px 0;border-radius:3px}
+button.mini.suppr{border-color:var(--rouge);color:var(--rouge)}
+button.mini.suppr:hover{background:var(--rouge);color:#fff}
 button.plein:hover{opacity:.85}
 input,select{font-family:inherit;font-size:.95rem;padding:6px;border:1px solid var(--bord);border-radius:4px;background:#fff}
 label{font-size:.9rem}
@@ -238,6 +241,26 @@ details.reglages summary{cursor:pointer;color:var(--accent);font-weight:bold}
         <button id="btnToggleFermeture"></button>
         <button id="btnAjouterResa">＋ Ajouter une réservation</button>
       </div>
+      <form id="formModifAdmin" class="masque">
+        <h3 style="color:var(--accent)">Corriger la réservation</h3>
+        <div class="grille">
+          <div class="champ"><label>Nom *</label><input id="mNom" required></div>
+          <div class="champ"><label>Prénom *</label><input id="mPrenom" required></div>
+          <div class="champ"><label>Mail *</label><input id="mEmail" type="email" required></div>
+          <div class="champ"><label>Téléphone *</label><input id="mTel" type="tel" required></div>
+          <div class="champ"><label>Art *</label><input id="mArt" required></div>
+          <div class="champ"><label>Emplacement *</label>
+            <select id="mEmplacement" required>
+              <option value="Murs">Murs</option>
+              <option value="Centre">Centre</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="plein">Enregistrer les corrections</button>
+          <button type="button" id="btnAnnulerModif">Annuler</button>
+        </div>
+      </form>
       <form id="formAjoutAdmin" class="masque">
         <h3 style="color:var(--accent)">Nouvelle réservation</h3>
         <div class="grille">
@@ -392,12 +415,12 @@ function message(txt, type='info'){
 }
 
 /* ================= Affichage planning ================= */
-function liResa(r, avecActions){
+function liResa(r, avecActions, noSem){
   const base = `<b>${esc(r.prenom)} ${esc(r.nom)}</b> — ${esc(r.art)} <span class="badge">${esc(r.emplacement)}</span><br><span class="dates">${esc(r.email)} · ${esc(r.tel)}</span>`;
   if (avecActions){
     return `<li>${base}<br>
-      <button class="mini no-print" onclick="adminModifieResa(${r.id})">✏️ Modifier</button>
-      <button class="mini no-print" onclick="adminSupprimeResa(${r.id})">🗑️ Supprimer</button></li>`;
+      <button class="mini no-print" onclick="adminModifieResa(${r.id},${noSem})">✏️ Corriger</button>
+      <button class="mini suppr no-print" onclick="adminSupprimeResa(${r.id},${noSem})">🗑️ Supprimer</button></li>`;
   }
   return `<li>${base}</li>`;
 }
@@ -415,7 +438,7 @@ function lignesPlanning(s, modeAdmin){
     if (statut === 'pleine' || statut === 'fermee') cls.push('fermee');
     const libelles = {libre:'Libre', partielle:'En attente', confirmee:'Confirmée', pleine:'Complète', fermee:'Fermée', passee:'Passée'};
     let contenu = resas.length
-      ? `<ul>${resas.map(r=>liResa(r, modeAdmin && estAdmin)).join('')}</ul>`
+      ? `<ul>${resas.map(r=>liResa(r, modeAdmin && estAdmin, sem.no)).join('')}</ul>`
       : '<span class="dates">Aucune réservation</span>';
     if (statut === 'fermee' && !resas.length) contenu += ' <span class="badge">fermée par l\'administrateur</span>';
     if (statut === 'partielle') contenu += ' <span class="dates">→ attend un 2ᵉ artiste</span>';
@@ -564,25 +587,46 @@ function majGestionSemaine(){
   const resas = resasDe(anneeCourante, semAdminChoisie);
   const ferme = fermeesDe(anneeCourante).includes(semAdminChoisie);
   document.getElementById('listeResaAdmin').innerHTML =
-    (resas.length ? `<ul>${resas.map(r=>liResa(r,true)).join('')}</ul>` : '<p>Aucune réservation.</p>');
+    (resas.length ? `<ul>${resas.map(r=>liResa(r,true,semAdminChoisie)).join('')}</ul>` : '<p>Aucune réservation.</p>');
   const b = document.getElementById('btnToggleFermeture');
   b.textContent = ferme ? '🔓 Rouvrir la semaine' : '🔒 Fermer la semaine';
   rendu();
 }
-window.adminSupprimeResa = function(id){
-  const l = etat.annees[anneeCourante][semAdminChoisie] || [];
-  etat.annees[anneeCourante][semAdminChoisie] = l.filter(r=>r.id!==id);
-  enregistrer(); majGestionSemaine(); rendu();
-};
-window.adminModifieResa = function(id){
-  const r = (etat.annees[anneeCourante][semAdminChoisie]||[]).find(x=>x.id===id);
+window.adminSupprimeResa = function(id, noSem){
+  const r = (etat.annees[anneeCourante][noSem]||[]).find(x=>x.id===id);
   if (!r) return;
-  const nv = prompt('Modifier (format : Nom ; Prénom ; mail ; téléphone ; art ; Murs|Centre)', `${r.nom} ; ${r.prenom} ; ${r.email} ; ${r.tel} ; ${r.art} ; ${r.emplacement}`);
-  if (!nv) return;
-  const p = nv.split(';').map(x=>x.trim());
-  if (p.length < 6){ message('Format attendu : 6 champs séparés par « ; ».', 'err'); return; }
-  Object.assign(r, {nom:p[0], prenom:p[1], email:p[2], tel:p[3], art:p[4], emplacement:/^centre/i.test(p[5])?'Centre':'Murs'});
-  enregistrer(); majGestionSemaine(); rendu();
+  if (!confirm(`Supprimer la réservation de ${r.prenom} ${r.nom} (sem${noSem}) ?`)) return;
+  etat.annees[anneeCourante][noSem] = (etat.annees[anneeCourante][noSem]||[]).filter(x=>x.id!==id);
+  enregistrer();
+  if (noSem === semAdminChoisie) majGestionSemaine();
+  rendu();
+  message(`Réservation de ${esc(r.prenom)} ${esc(r.nom)} supprimée (sem${noSem}).`, 'ok');
+};
+let resaEnCorrection = null;
+window.adminModifieResa = function(id, noSem){
+  const r = (etat.annees[anneeCourante][noSem]||[]).find(x=>x.id===id);
+  if (!r) return;
+  resaEnCorrection = {id, noSem};
+  mNom.value = r.nom; mPrenom.value = r.prenom; mEmail.value = r.email;
+  mTel.value = r.tel; mArt.value = r.art; mEmplacement.value = r.emplacement;
+  document.getElementById('formModifAdmin').classList.remove('masque');
+  document.getElementById('formModifAdmin').scrollIntoView({behavior:'smooth'});
+};
+document.getElementById('btnAnnulerModif').onclick = () => {
+  resaEnCorrection = null;
+  document.getElementById('formModifAdmin').classList.add('masque');
+};
+document.getElementById('formModifAdmin').onsubmit = e => {
+  e.preventDefault();
+  if (!resaEnCorrection) return;
+  const r = (etat.annees[anneeCourante][resaEnCorrection.noSem]||[]).find(x=>x.id===resaEnCorrection.id);
+  if (!r) return;
+  Object.assign(r, {nom:mNom.value.trim(), prenom:mPrenom.value.trim(), email:mEmail.value.trim(), tel:mTel.value.trim(), art:mArt.value.trim(), emplacement:mEmplacement.value});
+  enregistrer();
+  resaEnCorrection = null;
+  e.target.reset(); e.target.classList.add('masque');
+  message('Réservation corrigée.', 'ok');
+  majGestionSemaine(); rendu();
 };
 document.getElementById('btnToggleFermeture').onclick = () => {
   if (semAdminChoisie === null) return;
