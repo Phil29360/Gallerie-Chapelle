@@ -36,18 +36,22 @@ label{font-size:.9rem}
 table.planning{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 table.planning th,table.planning td{border:1px solid var(--bord);padding:7px 9px;text-align:left;vertical-align:top;font-size:.92rem}
 table.planning th{background:#efe9dd;color:var(--accent)}
-tr[data-statut="libre"] td:first-child{background:var(--libre)}
-tr[data-statut="1"] td:first-child{background:var(--vert-clair)}
-tr[data-statut="23"] td:first-child{background:var(--vert-fonce);color:#fff}
-tr[data-statut="23"] td:first-child .dates{color:#eafbe9}
-tr[data-statut="4"] td:first-child{background:var(--rouge);color:#fff}
-tr[data-statut="4"] td:first-child .dates{color:#ffe3e3}
-tr[data-statut="passe"] td:first-child{background:var(--passe);color:#777}
+/* Couleurs des semaines (toute la ligne) */
+tr[data-statut="libre"] td{background:#fdfdf8}
+tr[data-statut="partielle"] td{background:var(--vert-clair)}
+tr[data-statut="confirmee"] td{background:var(--vert-fonce);color:#fff}
+tr[data-statut="confirmee"] td .dates{color:#d8f5d8}
+tr[data-statut="pleine"] td,tr[data-statut="fermee"] td{background:var(--rouge);color:#fff}
+tr[data-statut="pleine"] td .dates,tr[data-statut="fermee"] td .dates{color:#ffe3e3}
+tr[data-statut="passee"] td{background:var(--passe);color:#888}
+tr.choisie td{outline:3px solid var(--accent);outline-offset:-3px}
 td .dates{font-size:.85rem;color:#666}
+@media print{
+  table.planning td,table.planning th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 td ul{margin:2px 0;padding-left:16px}
 td ul li{margin:2px 0}
 .badge{font-size:.75rem;border:1px solid currentColor;border-radius:10px;padding:0 6px;margin-left:4px}
-tr.choisie{outline:3px solid var(--accent);outline-offset:-3px}
 tr.cliquable{cursor:pointer}
 tr.cliquable:hover{filter:brightness(.96)}
 /* Formulaires et panneaux */
