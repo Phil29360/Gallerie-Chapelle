@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galerie de la Chapelle — Planning des expositions</title>
+<style>
+:root{
+  --vert-clair:#b8f0b8; --vert-fonce:#2e9e44; --rouge:#d94a4a;
+  --libre:#ffffff; --passe:#e9e9e9; --bord:#c9c9c9;
+  --encre:#222; --fond:#f6f4ef; --accent:#6b4f2a;
+}
+*{box-sizing:border-box}
+body{font-family:Georgia,'Times New Roman',serif;color:var(--encre);background:var(--fond);margin:0;padding:0 12px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 0;border-bottom:3px double var(--accent)}
+header h1{font-size:1.5rem;margin:0;color:var(--accent);flex:1 1 320px}
+.barre-outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font-family:inherit;font-size:.95rem;padding:6px 14px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;border-radius:4px}
+button:hover{background:var(--accent);color:#fff}
+button.plein{background:var(--accent);color:#fff}
+button.plein:hover{opacity:.85}
+input,select{font-family:inherit;font-size:.95rem;padding:6px;border:1px solid var(--bord);border-radius:4px;background:#fff}
+label{font-size:.9rem}
+.fermee{text-decoration:line-through}
+.annee{font-weight:bold;font-size:1.1rem}
+#mode{display:flex;gap:0}
+#mode button{border-radius:0}
+#mode button:first-child{border-radius:4px 0 0 4px}
+#mode button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+#mode button.actif{background:var(--accent);color:#fff}
+/* Légende */
+.legende{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;font-size:.9rem}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+.puce{width:18px;height:14px;border:1px solid var(--bord);display:inline-block;border-radius:3px}
+/* Planning */
+table.planning{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+table.planning th,table.planning td{border:1px solid var(--bord);padding:7px 9px;text-align:left;vertical-align:top;font-size:.92rem}
+table.planning th{background:#efe9dd;color:var(--accent)}
+tr[data-statut="libre"] td:first-child{background:var(--libre)}
+tr[data-statut="1"] td:first-child{background:var(--vert-clair)}
+tr[data-statut="23"] td:first-child{background:var(--vert-fonce);color:#fff}
+tr[data-statut="23"] td:first-child .dates{color:#eafbe9}
+tr[data-statut="4"] td:first-child{background:var(--rouge);color:#fff}
+tr[data-statut="4"] td:first-child .dates{color:#ffe3e3}
+tr[data-statut="passe"] td:first-child{background:var(--passe);color:#777}
+td .dates{font-size:.85rem;color:#666}
+td ul{margin:2px 0;padding-left:16px}
+td ul li{margin:2px 0}
+.badge{font-size:.75rem;border:1px solid currentColor;border-radius:10px;padding:0 6px;margin-left:4px}
+tr.choisie{outline:3px solid var(--accent);outline-offset:-3px}
+tr.cliquable{cursor:pointer}
+tr.cliquable:hover{filter:brightness(.96)}
+/* Formulaires et panneaux */
+.panneau{background:#fff;border:1px solid var(--bord);border-radius:6px;padding:16px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.panneau h2{margin:0 0 10px;font-size:1.15rem;color:var(--accent)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.champ{display:flex;flex-direction:column;gap:4px}
+.actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.message{padding:10px 12px;border-radius:5px;margin:10px 0;font-size:.95rem}
+.message.ok{background:var(--vert-clair);border:1px solid #4c9e4c}
+.message.err{background:#fbdcdc;border:1px solid var(--rouge)}
+.message.info{background:#eef3fb;border:1px solid #7a94c0}
+.masque{display:none}
+.admin-contact{font-size:.92rem}
+.admin-contact b{color:var(--accent)}
+details.reglages summary{cursor:pointer;color:var(--accent);font-weight:bold}
+.erreur-champ{color:var(--rouge);font-size:.82rem}
+.petit{font-size:.82rem;color:#777}
+/* Impression */
+@media print{
+  body{background:#fff;padding:0}
+  .no-print{display:none!important}
+  header{border-bottom:2px solid #000}
+  table.planning{box-shadow:none;font-size:.8rem}
+  table.planning th,table.planning td{padding:4px 6px}
+  .panneau{box-shadow:none;border:1px solid #999}
+  .titre-impression{display:block!important;font-size:1.4rem;text-align:center;margin:6px 0 12px}
+}
+.titre-impression{display:none}
+@media (max-width:640px){
+  table.planning td,table.planning th{font-size:.8rem;padding:4px 5px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🖼️ Galerie de la Chapelle — Saison d'exposition</h1>
+  <div id="mode" class="no-print">
+    <button id="btnArtiste" class="actif">Artiste</button>
+    <button id="btnAdmin">Administrateur</button>
+  </div>
+</header>
+
+<p class="titre-impression" id="titreImpression"></p>
+
+<div class="barre-outils no-print">
+  <button id="anneePrec">◀</button>
+  <span class="annee" id="anneeAffichee"></span>
+  <button id="anneeSuiv">▶</button>
+  <button id="btnAujourdhui">Saison en cours</button>
+  <span style="flex:1"></span>
+  <button id="btnImprimer">🖨️ Imprimer le planning</button>
+</div>
+
+<div class="legende no-print">
+  <span><span class="puce" style="background:var(--libre)"></span> Semaine libre</span>
+  <span><span class="puce" style="background:var(--vert-clair)"></span> 1 réservation (en attente d'un 2<sup>e</sup> artiste)</span>
+  <span><span class="puce" style="background:var(--vert-fonce)"></span> 2 ou 3 réservations (semaine confirmée)</span>
+  <span><span class="puce" style="background:var(--rouge)"></span> 4 réservations — semaine complète, fermée</span>
+</div>
+
+<div id="zoneMessages"></div>
+
+<!-- ==================== MODE ARTISTE ==================== -->
+<div id="vueArtiste">
+
+  <div class="panneau no-print">
+    <h2>Choisir ma semaine</h2>
+    <p class="petit">Par numéro de semaine (ex. <b>sem14</b>) ou par date (ex. « du 5 au 11 avril » : choisissez n'importe quel jour de la semaine souhaitée).</p>
+    <div class="grille">
+      <div class="champ">
+        <label for="choixSemaine">Par numéro de semaine</label>
+        <input id="choixSemaine" type="text" placeholder="ex : sem14 ou 14">
+      </div>
+      <div class="champ">
+        <label for="choixDate">ou par une date de la semaine</label>
+        <input id="choixDate" type="date">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btnTrouver" class="plein">Afficher cette semaine</button>
+    </div>
+  </div>
+
+  <div class="panneau">
+    <h2>Planning <span id="anneePlanning"></span></h2>
+    <p class="petit">Cliquez directement sur une semaine libre du planning pour réserver. Location du <b>lundi 10 h</b> au <b>dimanche soir</b>. Murs = peintres, graveurs, photographes… Centre = sculpteurs, céramistes, créateurs… <b>Minimum 2 artistes</b> (un aux murs, un au centre) et <b>maximum 4</b> par semaine.</p>
+    <table class="planning" id="tablePlanning">
+      <thead>
+        <tr><th style="width:130px">Semaine</th><th>Réservations</th></tr>
+      </thead>
+      <tbody id="corpsPlanning"></tbody>
+    </table>
+  </div>
+
+  <div class="panneau masque" id="panneauReservation">
+    <h2 id="titreReservation">Réserver la semaine …</h2>
+    <div id="detailSemaine"></div>
+    <form id="formReservation">
+      <div class="grille">
+        <div class="champ">
+          <label for="fNom">Nom *</label>
+          <input id="fNom" required>
+        </div>
+        <div class="champ">
+          <label for="fPrenom">Prénom *</label>
+          <input id="fPrenom" required>
+        </div>
+        <div class="champ">
+          <label for="fEmail">Mail *</label>
+          <input id="fEmail" type="email" required>
+        </div>
+        <div class="champ">
+          <label for="fTel">Téléphone *</label>
+          <input id="fTel" type="tel" required>
+        </div>
+        <div class="champ">
+          <label for="fArt">Art *</label>
+          <select id="fArt" required>
+            <option value="">— choisir —</option>
+            <option>Peintre</option>
+            <option>Aquarelliste</option>
+            <option>Photographe</option>
+            <option>Graveur</option>
+            <option>Sculpteur</option>
+            <option>Céramiste</option>
+            <option>Créateur de bijoux</option>
+            <option value="__autre">Autre (préciser)</option>
+          </select>
+        </div>
+        <div class="champ masque" id="champArtAutre">
+          <label for="fArtAutre">Précisez votre art *</label>
+          <input id="fArtAutre">
+        </div>
+        <div class="champ">
+          <label for="fEmplacement">Emplacement souhaité *</label>
+          <select id="fEmplacement" required>
+            <option value="">— choisir —</option>
+            <option value="Murs">Murs (peinture, gravure, photo…)</option>
+            <option value="Centre">Centre (sculpture, céramique, bijoux…)</option>
+          </select>
+          <span class="petit" id="indicationEmplacement"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="plein">Confirmer ma réservation</button>
+        <button type="button" id="btnAnnulerResa">Annuler</button>
+      </div>
+      <p class="petit">⚠️ Une fois confirmée, votre réservation ne peut plus être modifiée. En cas d'erreur, contactez l'administrateur (coordonnées ci-dessous).</p>
+    </form>
+  </div>
+
+  <div class="panneau admin-contact" id="carteAdminArtiste"></div>
+</div>
+
+<!-- ==================== MODE ADMINISTRATEUR ==================== -->
+<div id="vueAdmin" class="masque">
+
+  <div class="panneau no-print" id="panneauLogin">
+    <h2>Espace administrateur</h2>
+    <div class="champ" style="max-width:320px">
+      <label for="mdpAdmin">Mot de passe</label>
+      <input id="mdpAdmin" type="password">
+    </div>
+    <div class="actions"><button id="btnLogin" class="plein">Se connecter</button></div>
+    <p class="petit">Mot de passe initial : <b>admin</b> (à changer dans les réglages ci-dessous).</p>
+  </div>
+
+  <div id="contenuAdmin" class="masque">
+    <div class="panneau">
+      <h2>Gestion des semaines <span id="anneeAdmin"></span></h2>
+      <p class="petit">Cliquez sur une semaine pour ouvrir sa gestion : modifier ou supprimer une réservation, fermer/rouvrir la semaine.</p>
+      <table class="planning" id="tableAdmin">
+        <thead><tr><th style="width:130px">Semaine</th><th>Réservations</th></tr></thead>
+        <tbody id="corpsAdmin"></tbody>
+      </table>
+    </div>
+
+    <div class="panneau no-print" id="panneauGestionSemaine">
+      <h2 id="titreGestion">Semaine …</h2>
+      <div id="listeResaAdmin"></div>
+      <div class="actions">
+        <button id="btnToggleFermeture"></button>
+        <button id="btnAjouterResa">＋ Ajouter une réservation</button>
+      </div>
+      <form id="formAjoutAdmin" class="masque">
+        <h3 style="color:var(--accent)">Nouvelle réservation</h3>
+        <div class="grille">
+          <div class="champ"><label>Nom *</label><input id="aNom" required></div>
+          <div class="champ"><label>Prénom *</label><input id="aPrenom" required></div>
+          <div class="champ"><label>Mail *</label><input id="aEmail" type="email" required></div>
+          <div class="champ"><label>Téléphone *</label><input id="aTel" type="tel" required></div>
+          <div class="champ"><label>Art *</label><input id="aArt" required></div>
+          <div class="champ"><label>Emplacement *</label>
+            <select id="aEmplacement" required>
+              <option value="">— choisir —</option>
+              <option value="Murs">Murs</option>
+              <option value="Centre">Centre</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="plein">Enregistrer</button>
+          <button type="button" id="btnAnnulerAjout">Annuler</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panneau">
+      <h2>Coordonnées de l'administrateur</h2>
+      <form id="formAdmin">
+        <div class="grille">
+          <div class="champ"><label>Nom *</label><input id="admNom" required></div>
+          <div class="champ"><label>Prénom *</label><input id="admPrenom" required></div>
+          <div class="champ"><label>Mail *</label><input id="admEmail" type="email" required></div>
+          <div class="champ"><label>Téléphone *</label><input id="admTel" type="tel" required></div>
+        </div>
+        <div class="actions"><button type="submit" class="plein">Enregistrer les coordonnées</button></div>
+      </form>
+    </div>
+
+    <div class="panneau no-print">
+      <details class="reglages">
+        <summary>Réglages et sauvegarde</summary>
+        <div class="grille" style="margin-top:12px">
+          <div class="champ">
+            <label>Nouveau mot de passe administrateur</label>
+            <input id="nouvMdp" type="password" placeholder="laisser vide pour ne rien changer">
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btnChangerMdp">Changer le mot de passe</button>
+          <button id="btnExport">⬇️ Exporter les données (sauvegarde)</button>
+          <button id="btnImport">⬆️ Importer une sauvegarde</button>
+          <input type="file" id="fichierImport" accept=".json" class="masque">
+        </div>
+        <p class="petit">Les données sont enregistrées dans ce navigateur. Après un changement de machine, exportez la sauvegarde depuis l'ancien poste et importez-la ici.</p>
+      </details>
+    </div>
+  </div>
+
+  <div class="panneau admin-contact" id="carteAdminAdmin"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= Utilitaires dates ================= */
+const MS_JOUR = 86400000;
+const dFR = d => d.toLocaleDateString('fr-FR', {day:'numeric', month:'long'});
+const dFRcourt = d => d.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit', year:'numeric'});
+const dISO = d => {
+  const x = new Date(d.getTime() - d.getTimezoneOffset()*60000);
+  return x.toISOString().slice(0,10);
+};
+function lundiDe(d){
+  const x = new Date(d); const k = (x.getDay()+6)%7;
+  x.setDate(x.getDate()-k); x.setHours(0,0,0,0); return x;
+}
+function noSemaineISO(d){
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dn = (x.getUTCDay()+6)%7;
+  x.setUTCDate(x.getUTCDate()-dn+3);
+  const j4 = new Date(Date.UTC(x.getUTCFullYear(),0,4));
+  const dnj4 = (j4.getUTCDay()+6)%7;
+  j4.setUTCDate(j4.getUTCDate()-dnj4+3);
+  return 1 + Math.round((x - j4)/(7*MS_JOUR));
+}
+function saison(y){
+  const debut = lundiDe(new Date(y,3,1));
+  const fin = lundiDe(new Date(y,8,30)); fin.setDate(fin.getDate()+6);
+  const semaines = [];
+  let cur = new Date(debut), n = 0;
+  while (cur <= fin){
+    const l = new Date(cur), s = new Date(cur); s.setDate(s.getDate()+6);
+    semaines.push({index:n, no:noSemaineISO(l), lundi:l, dimanche:s});
+    cur.setDate(cur.getDate()+7); n++;
+  }
+  return {annee:y, debut, fin, semaines};
+}
+function parseChoixSemaine(txt, saisonCourante){
+  const m = (txt||'').toLowerCase().match(/(\d{1,2})/);
+  if (!m) return null;
+  const no = parseInt(m[1],10);
+  return saisonCourante.semaines.find(s => s.no === no) || null;
+}
+function semaineContenantDate(dateStr, saisonCourante){
+  const d = lundiDe(new Date(dateStr+'T00:00:00'));
+  return saisonCourante.semaines.find(s => dISO(s.lundi) === dISO(d)) || null;
+}
+const CAPACITE = 4;
+
+/* ================= État & stockage ================= */
+const CLE = 'galerieChapelle.v1';
+let etat = {
+  admin:{nom:'', prenom:'', email:'', tel:''},
+  mdp:'admin',
+  annees:{}   // { "2027": { "13": [resa,...], "14":[...], "_fermees":["15"] } }
+};
+let anneeCourante = new Date().getFullYear();
+let semaineChoisie = null;
+let estAdmin = false;
+
+function charger(){
+  try{
+    const brut = localStorage.getItem(CLE);
+    if (brut){
+      const d = JSON.parse(brut);
+      etat = Object.assign(etat, d);
+    }
+  }catch(e){ console.warn('Lecture impossible', e); }
+}
+function enregistrer(){ localStorage.setItem(CLE, JSON.stringify(etat)); }
+
+function resasDe(annee, noSem){
+  const a = etat.annees[annee] || {};
+  return a[noSem] || [];
+}
+function fermeesDe(annee){
+  return (etat.annees[annee] && etat.annees[annee]._fermees) || [];
+}
+function statutSemaine(annee, sem){
+  const n = resasDe(annee, sem.no).length;
+  if (fermeesDe(annee).includes(sem.no)) return 'fermee';
+  if (n >= CAPACITE) return 'pleine';
+  if (n >= 2) return 'confirmee';
+  if (n === 1) return 'partielle';
+  const dim = new Date(sem.dimanche);
+  return (dISO(dim) < dISO(new Date())) ? 'passee' : 'libre';
+}
+
+/* ================= Messages ================= */
+function message(txt, type='info'){
+  const z = document.getElementById('zoneMessages');
+  z.innerHTML = `<div class="message ${type}">${txt}</div>`;
+  clearTimeout(message._t);
+  message._t = setTimeout(()=>{ z.innerHTML=''; }, 8000);
+}
+
+/* ================= Affichage planning ================= */
+function liResa(r, avecActions){
+  const base = `<b>${esc(r.prenom)} ${esc(r.nom)}</b> — ${esc(r.art)} <span class="badge">${esc(r.emplacement)}</span><br><span class="dates">${esc(r.email)} · ${esc(r.tel)}</span>`;
+  if (avecActions){
+    return `<li>${base}<br>
+      <button class="mini no-print" onclick="adminModifieResa(${r.id})">✏️ Modifier</button>
+      <button class="mini no-print" onclick="adminSupprimeResa(${r.id})">🗑️ Supprimer</button></li>`;
+  }
+  return `<li>${base}</li>`;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function lignesPlanning(s, modeAdmin){
+  const saisonC = s;
+  return s.semaines.map(sem => {
+    const statut = statutSemaine(s.annee, sem);
+    const resas = resasDe(s.annee, sem.no);
+    const attrs = [`data-statut="${statut==='libre'?'libre':statut}"`, `data-no="${sem.no}"`];
+    let cls = [];
+    if (statut === 'libre' || statut === 'partielle' || modeAdmin) cls.push('cliquable');
+    if (semaineChoisie === sem.no) cls.push('choisie');
+    if (statut === 'pleine' || statut === 'fermee') cls.push('fermee');
+    const libelles = {libre:'Libre', partielle:'En attente', confirmee:'Confirmée', pleine:'Complète', fermee:'Fermée', passee:'Passée'};
+    let contenu = resas.length
+      ? `<ul>${resas.map(r=>liResa(r, modeAdmin && estAdmin)).join('')}</ul>`
+      : '<span class="dates">Aucune réservation</span>';
+    if (statut === 'fermee' && !resas.length) contenu += ' <span class="badge">fermée par l\'administrateur</span>';
+    if (statut === 'partielle') contenu += ' <span class="dates">→ attend un 2ᵉ artiste</span>';
+    if (modeAdmin) contenu += ` <span class="badge no-print">${libelles[statut]}</span>`;
+    return `<tr class="${cls.join(' ')}" ${attrs.join(' ')}>
+      <td><b>sem${sem.no}</b><br><span class="dates">du ${dFR(sem.lundi)}<br>au ${dFR(sem.dimanche)} ${sem.dimanche.getFullYear()!==s.annee?sem.dimanche.getFullYear():''}</span></td>
+      <td>${contenu}</td></tr>`;
+  }).join('');
+}
+
+function rendu(){
+  const s = saison(anneeCourante);
+  document.getElementById('anneeAffichee').textContent = anneeCourante;
+  document.getElementById('anneePlanning').textContent = anneeCourante;
+  document.getElementById('anneeAdmin').textContent = anneeCourante;
+  document.getElementById('titreImpression').textContent =
+    `Galerie de la Chapelle — Planning de la saison ${anneeCourante} (location du lundi 10 h au dimanche soir)`;
+  const modeAdminVue = document.getElementById('vueAdmin').classList.contains('masque') ? false : estAdmin;
+  document.getElementById('corpsPlanning').innerHTML = lignesPlanning(s, false);
+  if (estAdmin) document.getElementById('corpsAdmin').innerHTML = lignesPlanning(s, true);
+  carteAdmin();
+  enregistrer();
+}
+function carteAdmin(){
+  const a = etat.admin;
+  const vide = !a.nom && !a.prenom;
+  const txt = vide
+    ? '<b>Administrateur :</b> coordonnées à saisir (connectez-vous en mode Administrateur).'
+    : `<b>Administrateur :</b> ${esc(a.prenom)} ${esc(a.nom)} · ✉️ ${esc(a.email)} · ☎ ${esc(a.tel)}<br><span class="petit">Pour toute modification ou erreur de réservation, contactez l'administrateur.</span>`;
+  document.getElementById('carteAdminArtiste').innerHTML = txt;
+  document.getElementById('carteAdminAdmin').innerHTML = txt;
+}
+
+/* ================= Sélection & réservation artiste ================= */
+function ouvrirFormReservation(sem, s){
+  const statut = statutSemaine(s.annee, sem);
+  if (statut === 'passee'){ message('Cette semaine est déjà passée.', 'err'); return; }
+  if (statut === 'pleine' || statut === 'fermee'){ message('Cette semaine est complète / fermée. Choisissez-en une autre.', 'err'); return; }
+  semaineChoisie = sem.no;
+  document.getElementById('panneauReservation').classList.remove('masque');
+  document.getElementById('titreReservation').textContent = `Réserver la semaine ${sem.no} — du ${dFRcourt(sem.lundi)} au ${dFRcourt(sem.dimanche)}`;
+  const resas = resasDe(s.annee, sem.no);
+  const murs = resas.filter(r=>r.emplacement==='Murs').length;
+  const centre = resas.filter(r=>r.emplacement==='Centre').length;
+  document.getElementById('detailSemaine').innerHTML =
+    `<p>Déjà ${resas.length} réservation(s) : ${resas.map(r=>esc(r.prenom+' '+r.nom)+' ('+esc(r.emplacement)+')').join(', ') || 'aucune'}.</p>` +
+    (resas.length ? `<p class="message info">Pour respecter la règle « un artiste aux murs + un au centre », emplacement conseillé : <b>${murs<=centre?'Murs':'Centre'}</b>.</p>` : '');
+  document.getElementById('panneauReservation').scrollIntoView({behavior:'smooth'});
+  rendu();
+}
+document.getElementById('btnTrouver').onclick = () => {
+  const s = saison(anneeCourante);
+  const semNum = parseChoixSemaine(document.getElementById('choixSemaine').value, s);
+  const dateVal = document.getElementById('choixDate').value;
+  let sem = null;
+  if (semNum) sem = semNum;
+  else if (dateVal) sem = semaineContenantDate(dateVal, s);
+  if (!sem){ message('Semaine introuvable. Exemples : « sem14 » ou une date du 29 mars au 3 octobre ' + anneeCourante + '.', 'err'); return; }
+  ouvrirFormReservation(sem, s);
+};
+document.getElementById('fArt').addEventListener('change', e=>{
+  document.getElementById('champArtAutre').classList.toggle('masque', e.target.value !== '__autre');
+});
+document.getElementById('btnAnnulerResa').onclick = () => {
+  document.getElementById('panneauReservation').classList.add('masque');
+  semaineChoisie = null; rendu();
+};
+document.getElementById('formReservation').onsubmit = e => {
+  e.preventDefault();
+  const s = saison(anneeCourante);
+  const sem = s.semaines.find(x=>x.no===semaineChoisie);
+  if (!sem) return;
+  const resas = resasDe(anneeCourante, sem.no);
+  if (resas.length >= CAPACITE){ message('Semaine complète entre-temps.', 'err'); return; }
+  let art = document.getElementById('fArt').value;
+  if (art === '__autre') art = document.getElementById('fArtAutre').value.trim() || 'Autre';
+  const resa = {
+    id: Date.now(),
+    nom: document.getElementById('fNom').value.trim(),
+    prenom: document.getElementById('fPrenom').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    tel: document.getElementById('fTel').value.trim(),
+    art,
+    emplacement: document.getElementById('fEmplacement').value,
+    creee: dISO(new Date())
+  };
+  if (!etat.annees[anneeCourante]) etat.annees[anneeCourante] = {};
+  if (!etat.annees[anneeCourante][sem.no]) etat.annees[anneeCourante][sem.no] = [];
+  etat.annees[anneeCourante][sem.no].push(resa);
+  enregistrer();
+  document.getElementById('formReservation').reset();
+  document.getElementById('champArtAutre').classList.add('masque');
+  document.getElementById('panneauReservation').classList.add('masque');
+  semaineChoisie = null;
+  message(`✅ Réservation enregistrée pour sem${sem.no} (du ${dFRcourt(sem.lundi)} au ${dFRcourt(sem.dimanche)}). Merci !`, 'ok');
+  rendu();
+};
+
+/* ================= Mode admin ================= */
+document.getElementById('btnArtiste').onclick = () => basculerMode(false);
+document.getElementById('btnAdmin').onclick = () => basculerMode(true);
+function basculerMode(admin){
+  document.getElementById('btnArtiste').classList.toggle('actif', !admin);
+  document.getElementById('btnAdmin').classList.toggle('actif', admin);
+  document.getElementById('vueArtiste').classList.toggle('masque', admin);
+  document.getElementById('vueAdmin').classList.toggle('masque', !admin);
+  if (!admin){
+    estAdmin = false;
+    document.getElementById('panneauLogin').classList.remove('masque');
+    document.getElementById('contenuAdmin').classList.add('masque');
+    document.getElementById('panneauGestionSemaine').classList.add('masque');
+  }
+  rendu();
+}
+document.getElementById('btnLogin').onclick = () => {
+  if (document.getElementById('mdpAdmin').value === etat.mdp){
+    estAdmin = true;
+    document.getElementById('panneauLogin').classList.add('masque');
+    document.getElementById('contenuAdmin').classList.remove('masque');
+    document.getElementById('mdpAdmin').value = '';
+    message('Bienvenue dans l\'espace administrateur.', 'ok');
+    rendu();
+  } else message('Mot de passe incorrect.', 'err');
+};
+document.getElementById('mdpAdmin').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('btnLogin').click(); });
+
+let semAdminChoisie = null;
+document.getElementById('corpsAdmin').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-no]');
+  if (!tr) return;
+  gererSemaine(parseInt(tr.dataset.no,10));
+});
+function gererSemaine(no){
+  const s = saison(anneeCourante);
+  const sem = s.semaines.find(x=>x.no===no);
+  semAdminChoisie = no;
+  document.getElementById('panneauGestionSemaine').classList.remove('masque');
+  document.getElementById('titreGestion').textContent = `Semaine ${sem.no} — du ${dFRcourt(sem.lundi)} au ${dFRcourt(sem.dimanche)}`;
+  majGestionSemaine();
+  document.getElementById('panneauGestionSemaine').scrollIntoView({behavior:'smooth'});
+}
+function majGestionSemaine(){
+  if (semAdminChoisie === null) return;
+  const s = saison(anneeCourante);
+  const sem = s.semaines.find(x=>x.no===semAdminChoisie);
+  const resas = resasDe(anneeCourante, semAdminChoisie);
+  const ferme = fermeesDe(anneeCourante).includes(semAdminChoisie);
+  document.getElementById('listeResaAdmin').innerHTML =
+    (resas.length ? `<ul>${resas.map(r=>liResa(r,true)).join('')}</ul>` : '<p>Aucune réservation.</p>');
+  const b = document.getElementById('btnToggleFermeture');
+  b.textContent = ferme ? '🔓 Rouvrir la semaine' : '🔒 Fermer la semaine';
+  rendu();
+}
+window.adminSupprimeResa = function(id){
+  const l = etat.annees[anneeCourante][semAdminChoisie] || [];
+  etat.annees[anneeCourante][semAdminChoisie] = l.filter(r=>r.id!==id);
+  enregistrer(); majGestionSemaine(); rendu();
+};
+window.adminModifieResa = function(id){
+  const r = (etat.annees[anneeCourante][semAdminChoisie]||[]).find(x=>x.id===id);
+  if (!r) return;
+  const nv = prompt('Modifier (format : Nom ; Prénom ; mail ; téléphone ; art ; Murs|Centre)', `${r.nom} ; ${r.prenom} ; ${r.email} ; ${r.tel} ; ${r.art} ; ${r.emplacement}`);
+  if (!nv) return;
+  const p = nv.split(';').map(x=>x.trim());
+  if (p.length < 6){ message('Format attendu : 6 champs séparés par « ; ».', 'err'); return; }
+  Object.assign(r, {nom:p[0], prenom:p[1], email:p[2], tel:p[3], art:p[4], emplacement:/^centre/i.test(p[5])?'Centre':'Murs'});
+  enregistrer(); majGestionSemaine(); rendu();
+};
+document.getElementById('btnToggleFermeture').onclick = () => {
+  if (semAdminChoisie === null) return;
+  const f = fermeesDe(anneeCourante);
+  const i = f.indexOf(semAdminChoisie);
+  if (i >= 0) f.splice(i,1); else f.push(semAdminChoisie);
+  if (!etat.annees[anneeCourante]) etat.annees[anneeCourante] = {};
+  etat.annees[anneeCourante]._fermees = f;
+  enregistrer(); majGestionSemaine(); rendu();
+};
+document.getElementById('btnAjouterResa').onclick = () =>
+  document.getElementById('formAjoutAdmin').classList.remove('masque');
+document.getElementById('btnAnnulerAjout').onclick = () =>
+  document.getElementById('formAjoutAdmin').classList.add('masque');
+document.getElementById('formAjoutAdmin').onsubmit = e => {
+  e.preventDefault();
+  if (semAdminChoisie === null) return;
+  if (resasDe(anneeCourante, semAdminChoisie).length >= CAPACITE){ message('Semaine déjà complète.', 'err'); return; }
+  if (!etat.annees[anneeCourante]) etat.annees[anneeCourante] = {};
+  if (!etat.annees[anneeCourante][semAdminChoisie]) etat.annees[anneeCourante][semAdminChoisie] = [];
+  etat.annees[anneeCourante][semAdminChoisie].push({
+    id: Date.now(),
+    nom: aNom.value.trim(), prenom: aPrenom.value.trim(), email: aEmail.value.trim(),
+    tel: aTel.value.trim(), art: aArt.value.trim(), emplacement: aEmplacement.value,
+    creee: dISO(new Date())
+  });
+  enregistrer();
+  e.target.reset(); e.target.classList.add('masque');
+  message('Réservation ajoutée.', 'ok');
+  majGestionSemaine(); rendu();
+};
+document.getElementById('formAdmin').onsubmit = e => {
+  e.preventDefault();
+  etat.admin = {nom: admNom.value.trim(), prenom: admPrenom.value.trim(), email: admEmail.value.trim(), tel: admTel.value.trim()};
+  enregistrer(); carteAdmin(); message('Coordonnées de l\'administrateur enregistrées.', 'ok');
+};
+document.getElementById('btnChangerMdp').onclick = () => {
+  const v = document.getElementById('nouvMdp').value;
+  if (!v){ message('Saisissez un mot de passe.', 'err'); return; }
+  etat.mdp = v; enregistrer();
+  document.getElementById('nouvMdp').value = '';
+  message('Mot de passe modifié.', 'ok');
+};
+document.getElementById('btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(etat,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `sauvegarde-galerie-${dISO(new Date())}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById('btnImport').onclick = () => document.getElementById('fichierImport').click();
+document.getElementById('fichierImport').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const d = JSON.parse(fr.result);
+      if (!d.admin || !d.annees) throw new Error('structure');
+      etat = Object.assign(etat, d); enregistrer(); rendu();
+      message('Sauvegarde importée avec succès.', 'ok');
+    }catch(err){ message('Fichier de sauvegarde invalide.', 'err'); }
+  };
+  fr.readAsText(f);
+};
+
+/* ================= Navigation années ================= */
+document.getElementById('anneePrec').onclick = () => { anneeCourante--; rendu(); };
+document.getElementById('anneeSuiv').onclick = () => { anneeCourante++; rendu(); };
+document.getElementById('btnAujourdhui').onclick = () => { anneeCourante = new Date().getFullYear(); rendu(); };
+document.getElementById('btnImprimer').onclick = () => window.print();
+
+/* ================= Clics artiste sur le planning ================= */
+document.getElementById('corpsPlanning').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-no]');
+  if (!tr) return;
+  const s = saison(anneeCourante);
+  ouvrirFormReservation(s.semaines.find(x=>x.no===parseInt(tr.dataset.no,10)), s);
+});
+
+/* ================= Démarrage ================= */
+charger();
+const sInit = saison(anneeCourante);
+if (etat.admin.prenom) { admNom.value = etat.admin.nom; admPrenom.value = etat.admin.prenom; admEmail.value = etat.admin.email; admTel.value = etat.admin.tel; }
+rendu();
+</script>
+</body>
+</html>
